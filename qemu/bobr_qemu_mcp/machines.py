@@ -153,8 +153,6 @@ class Machine:
         probe.cancel()
         await asyncio.gather(probe, return_exceptions=True)
         await pump
-        self.qmp.close()
-        self.tmp.cleanup()
         if self.state == "stopping" and (
             rc == 0 or (self.reason in ("TERM", "KILL") and rc in (-15, -9))
         ):
@@ -166,9 +164,16 @@ class Machine:
                 if self.reason and self.reason.startswith("QMP startup")
                 else f"QEMU exited ({rc})"
             )
-        self.last = time.monotonic()
-        self.ready_or_done.set()
-        self.done.set()
+        try:
+            self.qmp.close()
+            self.tmp.cleanup()
+        except Exception as exc:
+            self.state = "failed"
+            self.reason = f"{self.reason}; cleanup failed: {exc}"
+        finally:
+            self.last = time.monotonic()
+            self.ready_or_done.set()
+            self.done.set()
 
     async def command(self, command: str, timeout: int) -> guest.Result:
         async with self.serial:

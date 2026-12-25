@@ -75,3 +75,23 @@ async def test_reaper(config, settings):
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
         await registry.close()
+
+
+async def test_cleanup_failure_releases_budget(config, settings, monkeypatch):
+    registry = Registry(replace(settings, max_vms=1))
+    vm = registry.get((await registry.create(config))["vm_id"])
+    await asyncio.wait_for(vm.ready_or_done.wait(), 5)
+    assert vm.state == "ready"
+
+    def fail():
+        raise OSError("cleanup denied")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(vm.tmp, "cleanup", fail)
+        await asyncio.wait_for(vm.stop(), 3)
+    assert vm.proc.returncode == 0
+    assert vm.done.is_set() and vm.state == "failed"
+    assert "cleanup denied" in vm.reason
+    vm.tmp.cleanup()
+    await registry.create(config)
+    await asyncio.wait_for(registry.close(), 5)
