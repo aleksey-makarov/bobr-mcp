@@ -81,8 +81,11 @@ There is no restart recovery.
   Continue at `next_offset`. `truncated` signals eviction, not more pages.
   UTF-8 characters split at page boundaries may display as replacement text.
 - Each guest serializes ttyS1 commands. The base64 Bash wrapper uses nonce
-  framing and waits for the entire END status line. The watchdog signals
-  a command process group and reports its flag inside the frame. Only
+  framing and waits for the entire END status line. A failed decode or
+  write returns `preparation_error` without a guest code and never runs
+  the partial script. Guest Bash (5.1+) waits for the command or its
+  timer and reaps both. The watchdog signals the command process group
+  on expiry and reports a flag inside the frame. Only
   that flag means `timeout`; `completed` may have any code from 0 to 255.
   `transport_error` has no code: a command may already have run. Never
   replay it blindly. The wrapped input line is limited to 4095 bytes;

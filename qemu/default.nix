@@ -1,4 +1,4 @@
-{ lib, python3Packages, fetchurl, e2fsprogs }:
+{ lib, python3Packages, fetchurl, e2fsprogs, util-linux }:
 let
   py = python3Packages;
   # Nixpkgs can default to SDK 2.x; use the universal SDK wheel from our lock.
@@ -36,7 +36,7 @@ py.buildPythonApplication {
   build-system = [ py.hatchling ];
   dependencies = [ mcp py.pillow py.uvicorn ];
   makeWrapperArgs = [ "--prefix" "PATH" ":" (lib.makeBinPath [ e2fsprogs ]) ];
-  nativeCheckInputs = [ py.pytestCheckHook py.pytest-asyncio e2fsprogs ];
+  nativeCheckInputs = [ py.pytestCheckHook py.pytest-asyncio e2fsprogs util-linux ];
   postPatch = ''
     patchShebangs --build tests/fake_qemu.py
   '';
