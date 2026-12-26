@@ -1,4 +1,4 @@
-"""Version 1 of the common Bobr launcher contract."""
+"""Load qemu.json v1 for the MCP server and build QEMU arguments."""
 
 import json
 from dataclasses import dataclass

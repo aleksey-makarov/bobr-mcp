@@ -1,35 +1,12 @@
 # Bobr QEMU MCP design
 
-## Input contract
+## Launch profiles
 
-Both the manual launcher and the service consume the same `qemu.json`.
-The server never executes a store's launcher. Example:
-
-```json
-{
-  "version": 1,
-  "variant": "gnome",
-  "kernel": "object-refs/linux-bzimage/bzImage",
-  "initrd": "object-refs/initrd/initramfs.img",
-  "rootfs": "object-refs/qemu-gnome-image/erofs-rootfs.erofs",
-  "memory_mib": 4096,
-  "smp": 2
-}
-```
-
-All seven keys are required, unique and exhaustive. Version is integer 1;
-memory and CPU counts are positive integers (not booleans). Paths are
-nonempty and relative to the resolved config directory. Config and final
-artifacts must be nonempty readable regular files under allowed roots.
-The service resolves object links at creation and records the concrete
-paths in `artifacts`. Retargeting links won't change that selection.
-Keep the selected objects immutable and available; there is no store GC
-lease or protection against malicious concurrent writers.
-
-`plain` defaults to 2048 MiB and `qemu-image`. `weston` and `gnome` use
-4096 MiB and `qemu-<variant>-image`. All default to two CPUs. The launcher
-uses KVM, host CPU, q35, virtio read-only raw EROFS and writable ext4
-home, user networking and this kernel command line:
+The server reads [qemu.json v1](../qemu/QEMU_JSON.md) and builds its own
+argument vector. It never executes the independent manual launcher
+`run-qemu.sh`. All three profiles use KVM, host CPU, q35, a read-only
+virtio EROFS root disk, a writable ext4 home disk, user networking and
+this kernel command line:
 
 ```text
 root=/dev/vda ro rootfstype=erofs systemd.volatile=overlay console=ttyS0 net.ifnames=0
@@ -52,7 +29,6 @@ PY
 Compare with the manual launcher's argument vector for each variant.
 Normalize artifact paths, the temporary home disk, console and monitor
 wiring and headless output. Disk filenames escape QEMU option commas.
-No arbitrary QEMU switches, executable names or socket paths come from JSON.
 
 ## Lifetime and trust
 
