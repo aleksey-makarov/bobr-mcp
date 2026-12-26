@@ -7,6 +7,9 @@ drivers, EGL headless, VNC and virtio-gpu-gl with Venus. Use a QEMU
 package containing upstream fix `baca2517`: an affected QEMU 11.1.2 can
 segfault on shutdown. Always inspect `state` and `returncode`.
 
+Before starting a VM, [generate `qemu.json` and build the matching image](QEMU_JSON.md).
+The manual launcher is not required.
+
 ## Run
 
 From `qemu/` with uv, as an unprivileged user with access to the artifacts,
